@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gastos</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Gastos">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<main id="start" hidden>
+  <h1>Gastos</h1>
+  <form id="link">
+    <label for="code">Enlace y clave</label>
+    <textarea id="code" rows="4" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Pegá los dos acá, uno después del otro"></textarea>
+    <p class="err" id="linkErr" role="alert"></p>
+    <button class="main" id="linkGo">Conectar</button>
+  </form>
+  <div id="whoami" hidden><p>¿Quién usa este teléfono?</p><div id="names"></div></div>
+  <button class="link" id="demo">Probar con datos de ejemplo</button>
+</main>
+
+<main id="app" hidden>
+  <button id="debt" aria-haspopup="dialog"><span id="debtText">Cargando</span><small id="queue"></small></button>
+  <div id="amount" role="status" aria-live="polite"><span id="num">$0</span></div>
+  <div id="line">
+    <p id="say"><button id="by"></button><button id="div"></button><label id="dateL"><span id="dateT">hoy</span><input type="date" id="date" aria-label="Fecha"></label></p>
+    <p id="toast" hidden><span id="msg" role="status"></span><button id="undo">Deshacer</button></p>
+  </div>
+  <div id="cats" role="group" aria-label="Qué fue. Tocar guarda el gasto"></div>
+  <div id="pad" role="group" aria-label="Teclado"></div>
+</main>
+
+<dialog id="more" aria-labelledby="moreT">
+  <div class="head"><h2 id="moreT">¿Qué fue?</h2><button class="link" data-close>Cerrar</button></div>
+  <label for="note">Detalle (opcional)</label>
+  <input id="note" maxlength="80" autocomplete="off">
+  <div id="all"></div>
+</dialog>
+
+<dialog id="info" aria-labelledby="infoT">
+  <div class="head"><h2 id="infoT"></h2><button class="link" data-close>Cerrar</button></div>
+  <p id="big"></p>
+  <p id="soon"></p>
+  <button class="main" id="settle">Saldar</button>
+  <form id="pay" hidden>
+    <label for="payN">Monto transferido</label>
+    <input id="payN" inputmode="numeric" autocomplete="off">
+    <p>Solo lo anota. La transferencia la hacen ustedes.</p>
+    <button class="main">Registrar</button>
+  </form>
+  <h3>Últimos</h3>
+  <ul id="last"></ul>
+  <div class="row"><label for="medio">Mi medio de pago</label><select id="medio"></select></div>
+  <div class="row"><span id="pushT">Avisos en este teléfono</span><button class="link" id="push">Activar</button></div>
+  <p class="err" id="pushErr" role="alert"></p>
+  <button class="link" id="out">Desconectar este teléfono</button>
+</dialog>
+<script src="demo.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
