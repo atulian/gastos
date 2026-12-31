@@ -1,6 +1,6 @@
 # Gastos
 
-App mínima para anotar gastos de a dos en una planilla de Google. Se escribe el monto, se toca la categoría y queda cargado.
+App mínima para anotar gastos de a dos en una planilla de Google. Se escribe el monto, se elige la categoría y se toca Guardar.
 
 - Se instala desde el navegador, en la pantalla de inicio.
 - Funciona sin señal: guarda en el teléfono y envía al volver.

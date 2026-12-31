@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
-<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="app.css?v=2">
 </head>
 <body>
 <main id="start" hidden>
@@ -28,14 +28,22 @@
 </main>
 
 <main id="app" hidden>
-  <button id="debt" aria-haspopup="dialog"><span id="debtText">Cargando</span><small id="queue"></small></button>
+  <header>
+    <button id="debt" aria-haspopup="dialog"><span id="debtText">Cargando</span><small id="queue"></small></button>
+    <button id="settleTop" aria-haspopup="dialog">Saldar</button>
+  </header>
   <div id="amount" role="status" aria-live="polite"><span id="num">$0</span></div>
   <div id="line">
-    <p id="say"><button id="by"></button><button id="div"></button><label id="dateL"><span id="dateT">hoy</span><input type="date" id="date" aria-label="Fecha"></label></p>
+    <div id="say">
+      <button id="by"><small>Pagó</small><span id="byT"></span></button>
+      <button id="div"><small>Se divide</small><span id="divT"></span></button>
+      <label id="dateL"><small>Fecha</small><span id="dateT"></span><input type="date" id="date" aria-label="Fecha"></label>
+    </div>
     <p id="toast" hidden><span id="msg" role="status"></span><button id="undo">Deshacer</button></p>
   </div>
-  <div id="cats" role="group" aria-label="Qué fue. Tocar guarda el gasto"></div>
+  <div id="cats" role="group" aria-label="Qué fue"></div>
   <div id="pad" role="group" aria-label="Teclado"></div>
+  <button class="main" id="save">Guardar gasto</button>
 </main>
 
 <dialog id="more" aria-labelledby="moreT">
@@ -51,10 +59,10 @@
   <p id="soon"></p>
   <button class="main" id="settle">Saldar</button>
   <form id="pay" hidden>
-    <label for="payN">Monto transferido</label>
+    <label for="payN" id="payL"></label>
     <input id="payN" inputmode="decimal" autocomplete="off">
     <p>Solo lo anota. La transferencia la hacen ustedes.</p>
-    <button class="main">Registrar</button>
+    <button class="main">Registrar transferencia</button>
   </form>
   <h3>Últimos</h3>
   <ul id="last"></ul>
@@ -63,7 +71,7 @@
   <p class="err" id="pushErr" role="alert"></p>
   <button class="link" id="out">Desconectar este teléfono</button>
 </dialog>
-<script src="demo.js"></script>
-<script src="app.js"></script>
+<script src="demo.js?v=2"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>
