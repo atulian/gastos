@@ -37,7 +37,7 @@ function cambiarClave() {
 
 const nuevaClave_ = () => 'clave-' + (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '');
 
-const doGet = () => ContentService.createTextOutput('Este enlace solo lo usa la app.');
+function doGet() { return ContentService.createTextOutput('Este enlace solo lo usa la app.'); }
 
 function doPost(e) {
   let r;
