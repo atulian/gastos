@@ -170,7 +170,7 @@ function saldar_(ss, d) {
 
 /** Deshace algo cargado desde la app. Si la fila ya cambió, no la toca. */
 function borrar_(ss, d) {
-  const filas = marcas_(ss, d.id).map(m => ({ m, r: m.getLocation().getRow() })).map(x => ({ ...x, hoja: x.r.getSheet(), fila: x.r.getRow() }));
+  const filas = marcas_(ss, d.id).map(m => { const r = m.getLocation().getRow(); return { m, hoja: r.getSheet(), fila: r.getRow() }; });
   filas.forEach(x => {
     x.gasto = x.hoja.getName() === 'Gastos';
     const v = x.hoja.getRange(x.fila, 1, 1, 8).getValues()[0];
@@ -225,27 +225,29 @@ function enviar_(quien, titulo, texto) {
 }
 
 /* Firma ES256 (curva P-256) para identificar los avisos. Apps Script no la trae. */
-const P = 2n ** 256n - 2n ** 224n + 2n ** 192n + 2n ** 96n - 1n;
-const N = 0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551n;
-const G = [0x6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296n, 0x4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5n];
+// Se usa BigInt(1) y no "1n": el editor de Apps Script puede marcarlo como error de sintaxis
+const B0 = BigInt(0), B1 = BigInt(1), B2 = BigInt(2), B3 = BigInt(3);
+const P = BigInt('0xffffffff00000001000000000000000000000000ffffffffffffffffffffffff');
+const N = BigInt('0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551');
+const G = [BigInt('0x6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296'), BigInt('0x4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5')];
 const mod_ = (a, m) => ((a % m) + m) % m;
-function inv_(a, m) { let [x, y, u, v] = [mod_(a, m), m, 1n, 0n]; while (x > 1n) { const q = y / x; [x, y, u, v] = [y - q * x, x, v - q * u, u]; } return mod_(u, m); }
+function inv_(a, m) { let [x, y, u, v] = [mod_(a, m), m, B1, B0]; while (x > B1) { const q = y / x; [x, y, u, v] = [y - q * x, x, v - q * u, u]; } return mod_(u, m); }
 function sumar_(a, b) {
   if (!a) return b;
   if (!b) return a;
-  if (a[0] === b[0] && mod_(a[1] + b[1], P) === 0n) return null;
-  const l = a[0] === b[0] ? mod_((3n * a[0] * a[0] - 3n) * inv_(2n * a[1], P), P) : mod_((b[1] - a[1]) * inv_(b[0] - a[0], P), P);
+  if (a[0] === b[0] && mod_(a[1] + b[1], P) === B0) return null;
+  const l = a[0] === b[0] ? mod_((B3 * a[0] * a[0] - B3) * inv_(B2 * a[1], P), P) : mod_((b[1] - a[1]) * inv_(b[0] - a[0], P), P);
   const x = mod_(l * l - a[0] - b[0], P);
   return [x, mod_(l * (a[0] - x) - a[1], P)];
 }
-function por_(k, p) { let r = null; for (; k > 0n; k >>= 1n) { if (k & 1n) r = sumar_(r, p); p = sumar_(p, p); } return r; }
+function por_(k, p) { let r = null; for (; k > B0; k = k / B2) { if (k % B2 === B1) r = sumar_(r, p); p = sumar_(p, p); } return r; }
 
 const hex_ = bytes => bytes.map(b => ((b + 256) % 256).toString(16).padStart(2, '0')).join('');
 const bytes_ = h => h.match(/../g).map(x => { const n = parseInt(x, 16); return n > 127 ? n - 256 : n; });
 const h64_ = n => n.toString(16).padStart(64, '0');
 const web64_ = v => Utilities.base64EncodeWebSafe(v).replace(/=+$/, '');
 const sha_ = t => BigInt('0x' + hex_(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, t)));
-const azar_ = () => sha_(Array.from({ length: 4 }, () => Utilities.getUuid()).join('')) % (N - 1n) + 1n;
+const azar_ = () => sha_(Array.from({ length: 4 }, () => Utilities.getUuid()).join('')) % (N - B1) + B1;
 
 function publica_() {
   const p = props_(), lista = p.getProperty('vapidPub');
