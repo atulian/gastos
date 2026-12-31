@@ -17,7 +17,7 @@ const make = (tag, text, props = {}) => Object.assign(document.createElement(tag
 let cfg = load('cfg', null);      // { u: dirección, k: clave, yo: 1 | 2 } o { demo: true, yo: 1 }
 let st = load('st', null);        // último estado que mandó la planilla
 let q = load('q', []);            // operaciones sin enviar
-let amt = '', by = 0, div = 'H', date = null, seen = Date.now(), busy = false, lastId = null, timer;
+let amt = '', by = 0, div = 'H', date = null, cat = null, note = '', seen = Date.now(), busy = false, lastId = null, timer;
 
 const post = async body => {
   if (cfg.demo) return demoServer(body);
@@ -37,7 +37,8 @@ const mine = () => cfg.yo === 1 ? debt() : -debt();
 const phrase = d => Math.round(d) === 0 ? 'Están al día' : d > 0 ? `${name(other())} te debe` : `Le debés a ${name(other())}`;
 
 const DIVS = () => ['H', 'P', 'S' + cfg.yo, 'S' + other()];
-const divText = d => d === 'H' ? '50/50' : d === 'P' ? 'proporcional' : d === 'S' + cfg.yo ? 'solo mío' : `solo de ${name(other())}`;
+const divText = d => d === 'H' ? '50/50' : d === 'P' ? 'Proporcional' : d === 'S' + cfg.yo ? 'Solo mío' : `Solo ${name(other())}`;
+const cap = s => s[0].toUpperCase() + s.slice(1);
 
 const typed = () => +amt.replace(',', '.') || 0;
 const shown = () => { const [e, d] = amt.split(','); return money(+e || 0) + (d === undefined ? '' : ',' + d); };
@@ -45,24 +46,28 @@ const draw = () => {
   const d = mine(), n = typed();
   $('debtText').textContent = phrase(d) + (Math.round(d) ? ' ' + pesos(d) : '');
   const wait = cfg.demo ? 0 : q.length;
-  $('queue').textContent = cfg.demo ? 'Datos de ejemplo' : wait ? `${wait} sin enviar` : '';
+  $('queue').textContent = cfg.demo ? 'Datos de ejemplo' : wait ? `${wait} sin enviar` : 'Ver detalle';
+  $('settleTop').hidden = !Math.round(d);
   $('num').textContent = shown();
   $('amount').classList.toggle('zero', !amt);
   $('amount').style.fontSize = Math.min(76, 520 / shown().length) + 'px';
-  $('by').textContent = by === cfg.yo ? 'Pagué yo' : `Pagó ${name(other())}`;
-  $('div').textContent = divText(div);
-  $('dateT').textContent = day(date || back(0));
+  $('byT').textContent = by === cfg.yo ? 'Yo' : name(other());
+  $('divT').textContent = divText(div);
+  $('dateT').textContent = cap(day(date || back(0)));
   $('date').value = date || back(0);
-  $('cats').classList.toggle('ready', n > 0);
+  const top = st.top.slice(0, 5);
+  document.querySelectorAll('#cats button, #all button').forEach(b => b.setAttribute('aria-pressed', b.id === 'moreB' ? !!cat && !top.includes(cat) : b.dataset.cat === cat));
+  $('moreB').textContent = cat && !top.includes(cat) ? short(cat) : 'Más';
+  $('save').textContent = note ? `Guardar “${note}”` : 'Guardar gasto';
 };
-const reset = () => { amt = ''; by = cfg.yo; div = 'H'; };
+const reset = () => { amt = note = ''; cat = null; by = cfg.yo; div = 'H'; };
 
 const tell = (text, id) => {
   lastId = id || null; $('msg').textContent = text; $('undo').hidden = !id; $('toast').hidden = false; $('say').hidden = true;
   clearTimeout(timer); timer = setTimeout(quiet, 7000);
 };
 const quiet = () => { clearTimeout(timer); $('toast').hidden = true; $('say').hidden = false; };
-const nudge = () => { const e = $('amount'); e.classList.remove('nudge'); void e.offsetWidth; e.classList.add('nudge'); };
+const nudge = (id, text) => { const e = $(id); tell(text); e.classList.remove('nudge'); void e.offsetWidth; e.classList.add('nudge'); };
 
 /* Cola: guarda primero en el teléfono y después envía, en orden */
 const push = o => { q.push(o); save('q', q); draw(); send(); };
@@ -87,13 +92,15 @@ const refresh = async () => {
 };
 const lost = () => { cfg = null; save('cfg', null); boot(); $('linkErr').textContent = 'La clave cambió. Pegá el enlace y la clave nueva.'; };
 
-const add = (cat, note) => {
+const pick = c => { quiet(); cat = c; draw(); };
+const add = () => {
   const monto = typed();
-  if (!monto) return nudge();
+  if (!monto) return nudge('amount', 'Primero escribí el monto');
+  if (!cat) return nudge('cats', 'Elegí qué fue');
   const o = { op: 'gasto', id: uid(), fecha: date || back(0), desc: note || short(cat), cat, monto, pago: by, div, medio: by === cfg.yo ? load('medio', '') : '' };
   reset(); push(o);
   if (navigator.vibrate) navigator.vibrate(12);
-  tell(`${o.desc} ${money(monto)}`, o.id);
+  tell(`Guardado: ${o.desc} ${money(monto)}`, o.id);
 };
 const undo = () => {
   if (!lastId) return;
@@ -103,10 +110,11 @@ const undo = () => {
   quiet();
 };
 
+const catBtn = (c, onclick) => { const b = make('button', short(c), { title: c, onclick }); b.dataset.cat = c; return b; };
 const paint = () => {
-  $('cats').replaceChildren(...st.top.slice(0, 5).map(c => make('button', short(c), { onclick: () => add(c) })),
-    make('button', 'Más', { onclick: () => { if (!typed()) return nudge(); $('note').value = ''; $('more').showModal(); } }));
-  $('all').replaceChildren(...st.cats.map(c => make('button', short(c), { title: c, onclick: () => { $('more').close(); add(c, $('note').value.trim()); } })));
+  $('cats').replaceChildren(...st.top.slice(0, 5).map(c => catBtn(c, () => pick(c))),
+    make('button', 'Más', { id: 'moreB', onclick: () => { $('note').value = note; $('more').showModal(); } }));
+  $('all').replaceChildren(...st.cats.map(c => catBtn(c, () => { $('more').close(); pick(c); })));
   const m = load('medio', '');
   $('medio').replaceChildren(...['', ...st.medios].map(x => make('option', x || 'Sin elegir', { value: x, selected: x === m })));
   draw();
@@ -175,15 +183,18 @@ const key = k => {
   if (amt === '0') amt = '';
   draw();
 };
-addEventListener('keydown', e => { if ($('app').hidden || document.querySelector('dialog[open]') || e.metaKey || e.ctrlKey) return; if (/^\d$/.test(e.key)) key(e.key); else if (e.key === ',' || e.key === '.') key(','); else if (e.key === 'Backspace') key('⌫'); });
+addEventListener('keydown', e => { if ($('app').hidden || document.querySelector('dialog[open]') || e.metaKey || e.ctrlKey) return; if (/^\d$/.test(e.key)) key(e.key); else if (e.key === ',' || e.key === '.') key(','); else if (e.key === 'Backspace') key('⌫'); else if (e.key === 'Enter' && !e.repeat && (!e.target.closest('button, input') || e.target.closest('#cats [aria-pressed=true]:not(#moreB)'))) { e.preventDefault(); add(); } });
 $('by').onclick = () => { by = 3 - by; draw(); };
 $('div').onclick = () => { const l = DIVS(); div = l[(l.indexOf(div) + 1) % 4]; draw(); };
 $('date').onchange = e => { date = e.target.value && e.target.value !== back(0) ? e.target.value : null; draw(); };
 $('date').onclick = e => { try { e.target.showPicker(); } catch (x) {} };
 $('undo').onclick = undo;
+$('save').onclick = add;
+$('more').addEventListener('close', () => { note = $('note').value.trim(); if (cfg && st) draw(); });
 $('debt').onclick = info;
-$('settle').onclick = () => { $('settle').hidden = true; $('pay').hidden = false; $('payN').value = Math.round(Math.abs(debt())).toLocaleString('es-AR'); $('payN').focus(); };
-$('pay').onsubmit = e => { e.preventDefault(); const monto = parse($('payN').value); if (!monto) return; const o = { op: 'saldar', id: uid(), monto, signo: debt() > 0 ? -1 : 1 }; $('info').close(); push(o); tell(`Transferencia ${money(monto)}`, o.id); };
+$('settleTop').onclick = () => { info(); $('settle').click(); };
+$('settle').onclick = () => { $('settle').hidden = true; $('pay').hidden = false; $('payL').textContent = mine() > 0 ? `${name(other())} te transfirió` : `Le transferiste a ${name(other())}`; $('payN').value = Math.round(Math.abs(debt())).toLocaleString('es-AR'); };
+$('pay').onsubmit = e => { e.preventDefault(); const monto = parse($('payN').value); if (!monto) return; const o = { op: 'saldar', id: uid(), monto, signo: debt() > 0 ? -1 : 1 }; $('info').close(); push(o); tell(`Anotada: transferencia ${money(monto)}`, o.id); };
 $('medio').onchange = e => save('medio', e.target.value);
 $('push').onclick = togglePush;
 $('out').onclick = async () => { try { const s = await sub(); if (s) { await post({ op: 'desuscribir', endpoint: s.endpoint }); await s.unsubscribe(); } await caches.delete('conexion-gastos'); } catch (e) {} cfg = st = null; q = []; ['cfg', 'st', 'q', 'medio'].forEach(k => save(k, null)); boot(); };
