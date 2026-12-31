@@ -114,7 +114,8 @@ function estado_(ss) {
 /* ---------- Escritura: solo celdas de carga, nunca las de fórmulas ---------- */
 
 const marcas_ = (ss, id) => ss.createDeveloperMetadataFinder().withKey('app-' + id).find();
-const monto_ = v => { const n = Math.round(Number(v)); if (!(n > 0 && n < 1e9)) throw falla_('El monto no es válido.'); return n; };
+const centavos_ = n => Math.round(n * 100) / 100;
+const monto_ = v => { const n = centavos_(Number(v)); if (!(n > 0 && n < 1e9)) throw falla_('El monto no es válido.'); return n; };
 
 function filaLibre_(hoja, columnas) {
   const v = hoja.getRange(2, 1, hoja.getMaxRows() - 1, Math.max(...columnas)).getValues();
@@ -155,7 +156,7 @@ function saldar_(ss, d) {
   b.hasta.forEach(m => {
     const va = m === b.actual ? resta : Math.min(resta, Math.max(0, Math.round(m.saldo * signo)));
     if (va > 0) partes.push([m.fecha, va]);
-    resta -= va;
+    resta = centavos_(resta - va);
   });
   const hoy = Utilities.parseDate(Utilities.formatDate(new Date(), ss.getSpreadsheetTimeZone(), 'yyyy-MM-dd'), ss.getSpreadsheetTimeZone(), 'yyyy-MM-dd');
   partes.forEach(([mes, va]) => {
@@ -184,7 +185,7 @@ function borrar_(ss, d) {
 
 /* ---------- Avisos ---------- */
 
-const plata_ = n => '$' + String(Math.round(Math.abs(n))).replace(/\B(?=(\d{3})+$)/g, '.');
+const plata_ = n => { const [e, d] = centavos_(Math.abs(n)).toFixed(2).split('.'); return '$' + e.replace(/\B(?=(\d{3})+$)/g, '.') + (d === '00' ? '' : ',' + d); };
 const subs_ = () => JSON.parse(props_().getProperty('subs') || '[]');
 const SERVICIOS = /^https:\/\/([a-z0-9-]+\.)*(push\.apple\.com|fcm\.googleapis\.com|push\.services\.mozilla\.com|notify\.windows\.com)\//;
 
@@ -200,7 +201,7 @@ function desuscribir_(endpoint) {
 
 function avisar_(quien, titulo, est) {
   const d = quien === 1 ? est.deuda : -est.deuda, otra = est.personas[2 - quien];
-  enviar_(quien, titulo, Math.round(d) === 0 ? 'Están al día.' : (d > 0 ? otra + ' te debe ' : 'Le debés a ' + otra + ' ') + plata_(d) + '.');
+  enviar_(quien, titulo, Math.round(d) === 0 ? 'Están al día.' : (d > 0 ? otra + ' te debe ' : 'Le debés a ' + otra + ' ') + plata_(Math.round(d)) + '.');
 }
 
 /** Corre una vez por día. Solo avisa si ese día no se cargó nada. */

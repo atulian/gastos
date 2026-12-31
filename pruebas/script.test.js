@@ -14,6 +14,11 @@ test('no borra una fila cambiada a mano', () => { const s = nueva(); s.pedir(G({
 test('saldar reparte por mes y se deshace', () => { const s = nueva(); s.liq.formulas = [3]; const d = s.pedir({ op: 'estado' }).deuda, r = s.pedir({ op: 'saldar', id: 'saldo00001', monto: d }, 2);
   a.equal(Math.round(r.deuda), 0); a.deepEqual(s.liq.g.slice(2, 4).map(f => f[5]), [10000, 44500]); a.deepEqual(s.liq.g[2].slice(3, 5), ['Ana', 'Leo']); a.equal(s.pedir({ op: 'borrar', id: 'saldo00001' }).deuda, d); });
 test('pago parcial', () => { const s = nueva(); a.equal(Math.round(s.pedir({ op: 'saldar', id: 'saldo00002', monto: 4500 }).deuda), 50000); });
+test('guarda centavos y se deshacen', () => { const s = nueva(), d = s.pedir({ op: 'estado' }).deuda; s.pedir({ op: 'suscribir', endpoint: 'https://web.push.apple.com/c' }, 2);
+  const r = s.pedir(G({ fecha: s.hoy, monto: 9790.55 })); a.equal(s.gastos.g[5][4], 9790.55); a.ok(r.ultimos.some(u => u.monto === 9790.55)); a.ok(Math.abs(r.deuda - d - 4895.275) < 1e-6);
+  a.deepEqual(s.pedir({ op: 'aviso' }, 2), { titulo: 'Leo pagó Súper $9.790,55', texto: 'Le debés a Leo $59.395.' }); a.equal(s.pedir({ op: 'borrar', id: 'prueba0001' }).deuda, d); });
+test('centavos de más se redondean', () => { const s = nueva(); s.pedir(G({ fecha: s.hoy, monto: 0.1 + 0.2 })); a.equal(s.gastos.g[5][4], 0.3); a.ok(s.pedir(G({ id: 'prueba0002', fecha: s.hoy, monto: 0.004 })).error); });
+test('saldar con centavos', () => { const s = nueva(); s.pedir({ op: 'saldar', id: 'saldo00003', monto: 54500.35 }); a.deepEqual(s.liq.g.slice(2, 4).map(f => f[5]), [10000, 44500.35]); });
 test('datos inválidos', () => { const s = nueva(); [{ monto: 0 }, { monto: -5 }, { monto: 'x' }, { cat: 'Nada' }, { div: 'Z' }, { fecha: '1/1' }, { id: '../' }].forEach(x => a.ok(s.pedir(G({ fecha: s.hoy, ...x })).error, JSON.stringify(x))); a.equal(s.metas.length, 0); });
 test('la descripción no puede ser una fórmula', () => { const s = nueva(); s.pedir(G({ fecha: s.hoy, desc: '=IMPORTXML("x")' })); a.equal(s.gastos.g[5][2], 'IMPORTXML("x")'); });
 test('avisa a la otra persona con firma válida', () => { const s = nueva(), e = 'https://web.push.apple.com/abc'; s.pedir({ op: 'suscribir', endpoint: e }, 2); s.pedir({ op: 'suscribir', endpoint: 'https://fcm.googleapis.com/fcm/send/z' }, 1);
